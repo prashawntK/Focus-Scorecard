@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
 import { recomputeWeekScores } from "@/lib/scoring-server";
+import { timerStopSchema } from "@/lib/schemas";
 
 export const POST = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { sessionId, focusRating, elapsed } = await req.json();
+  const { sessionId, focusRating, elapsed } = await parseBody(req, timerStopSchema);
 
   const session = await prisma.timerSession.findFirst({
     where: { id: sessionId, userId },

@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
+import { updateExtraCurricularSchema } from "@/lib/schemas";
 
 export const PATCH = withApiHandler(async (req: NextRequest, ctx) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await ctx.params;
-  const body = await req.json();
+  const body = await parseBody(req, updateExtraCurricularSchema);
 
   const existing = await prisma.extraCurricular.findFirst({ where: { id, userId } });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });

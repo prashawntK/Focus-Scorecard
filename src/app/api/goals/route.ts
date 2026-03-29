@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
 import { PLAN_LIMITS } from "@/lib/plan";
+import { createGoalSchema } from "@/lib/schemas";
 
 export const GET = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
@@ -23,22 +24,20 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-
   const {
     name,
-    emoji = "🎯",
+    emoji,
     category,
-    goalType = "timer",
-    dailyTarget = 0,
-    priority = "should",
-    activeDays = [0, 1, 2, 3, 4, 5, 6],
+    goalType,
+    dailyTarget,
+    priority,
+    activeDays,
     description,
     motivation,
     pomodoroSettings,
-    sortOrder = 0,
-    steps = [],
-  } = body;
+    sortOrder,
+    steps,
+  } = await parseBody(req, createGoalSchema);
 
   // Enforce free tier goal limit
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { plan: true } });
@@ -53,14 +52,7 @@ export const POST = withApiHandler(async (req: NextRequest) => {
     }
   }
 
-  if (!name || !category) {
-    return NextResponse.json(
-      { error: "name and category are required" },
-      { status: 400 }
-    );
-  }
-
-  const validSteps = (steps as { name: string }[]).filter((s) => s.name?.trim());
+  const validSteps = steps.filter((s) => s.name?.trim());
 
   const goal = await prisma.goal.create({
     data: {
@@ -73,7 +65,8 @@ export const POST = withApiHandler(async (req: NextRequest) => {
       activeDays,
       description,
       motivation,
-      pomodoroSettings,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      pomodoroSettings: pomodoroSettings as any,
       sortOrder,
       userId,
       ...(validSteps.length > 0 && {

@@ -2,7 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Crown, Loader2, LogOut, Zap } from "lucide-react";
+import Link from "next/link";
+import { Crown, Loader2, LogOut, Zap, Anchor } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { useTheme } from "@/components/providers/ThemeProvider";
@@ -216,6 +217,33 @@ const row = "flex items-center justify-between py-3 border-b border-white/[0.06]
         </section>
       )}
 
+      {/* Journey */}
+      {settings && (
+        <section className="card p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Anchor size={14} className="text-primary" />
+            <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">Journey</h2>
+          </div>
+          <div className={row}>
+            <div>
+              <p className="text-sm text-gray-200">Enable Journey mode</p>
+              <p className="text-xs text-gray-500 mt-0.5">Group goals into islands and sail between them</p>
+            </div>
+            <button
+              onClick={() => patchSettings({ journeyEnabled: !settings.journeyEnabled })}
+              className={`w-10 h-6 rounded-full transition-all ${settings.journeyEnabled ? "bg-primary" : "bg-surface-3"}`}
+            >
+              <div className={`w-4 h-4 bg-white rounded-full mx-1 transition-transform ${settings.journeyEnabled ? "translate-x-4" : ""}`} />
+            </button>
+          </div>
+          {settings.journeyEnabled && (
+            <p className="text-xs text-primary/70 pt-1">
+              Dashboard now shows only your current island&apos;s goals.
+            </p>
+          )}
+        </section>
+      )}
+
       {/* Billing */}
       <section className="card p-4">
         <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Plan</h2>
@@ -312,7 +340,12 @@ const row = "flex items-center justify-between py-3 border-b border-white/[0.06]
         </div>
       </section>
 
-      <p className="text-center text-xs text-gray-600 pb-4">Keep Sailing · Built with ❤️</p>
+      <p className="text-center text-xs text-gray-600 pb-4">
+        Keep Sailing{" · "}
+        <Link href="/terms" className="hover:text-gray-400 transition-colors">Terms</Link>
+        {" · "}
+        <Link href="/privacy" className="hover:text-gray-400 transition-colors">Privacy</Link>
+      </p>
 
       {/* Delete confirmation modal */}
       {showDeleteConfirm && (

@@ -1,6 +1,7 @@
 // Re-export Prisma generated types
 export type {
   Goal,
+  Island as PrismaIsland,
   DailyLog,
   TimerSession,
   Streak,
@@ -109,6 +110,41 @@ export interface ChoreWithStatus {
     | "relaxed";
 }
 
+// ── Journey / Islands ─────────────────────────────────────────────────────
+
+export type IslandStatus = "upcoming" | "current" | "landed";
+
+export interface IslandGoal {
+  id: string;
+  name: string;
+  emoji: string;
+  category: string;
+  islandOrder: number;
+  isArchived: boolean;
+}
+
+export interface Island {
+  id: string;
+  userId: string | null;
+  name: string;
+  emoji: string;
+  description: string | null;
+  sortOrder: number;
+  status: IslandStatus;
+  landedAt: string | null; // ISO datetime
+  createdAt: string;
+  updatedAt: string;
+  goals: IslandGoal[];
+}
+
+export interface JourneyData {
+  enabled: boolean;
+  islands: Island[];
+  currentIsland: Island | null;
+  totalLanded: number;
+  totalIslands: number;
+}
+
 export interface DashboardData {
   goals: GoalWithProgress[];
   extraCurriculars: ExtraCurricularWithStatus[];
@@ -129,6 +165,7 @@ export interface DashboardData {
   totalPoints: number;
   date: string;
   user?: { name: string | null; onboardingCompleted: boolean } | null;
+  journey?: JourneyData | null;
 }
 
 export type TimerTargetType = "goal" | "ec" | "chore";

@@ -6,6 +6,7 @@ import { ToastProvider } from "@/components/providers/ToastProvider";
 import { Navigation } from "@/components/ui/Navigation";
 import { NavigationLoader } from "@/components/ui/NavigationLoader";
 import { ServiceWorkerRegistrar } from "@/components/providers/ServiceWorkerRegistrar";
+import { CookieConsent } from "@/components/ui/CookieConsent";
 
 export const viewport: Viewport = {
   themeColor: "#000000",
@@ -67,6 +68,7 @@ export default function RootLayout({
                 </main>
               </div>
             </div>
+            <CookieConsent />
             </ToastProvider>
           </TimerProvider>
         </ThemeProvider>
