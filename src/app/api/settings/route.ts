@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
+import { updateSettingsSchema } from "@/lib/schemas";
 
 export const GET = withApiHandler(async () => {
   const userId = await getAuthUserId();
@@ -18,7 +19,7 @@ export const PATCH = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
+  const body = await parseBody(req, updateSettingsSchema);
   let settings = await prisma.appSettings.findFirst({ where: { userId } });
   if (!settings) {
     settings = await prisma.appSettings.create({ data: { userId } });

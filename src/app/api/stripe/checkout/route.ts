@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
-import { getAuthUserId, withApiHandler } from "@/lib/api";
+import { getAuthUserId, withApiHandler, parseBody } from "@/lib/api";
+import { stripeCheckoutSchema } from "@/lib/schemas";
 
 const baseUrl =
   process.env.NEXT_PUBLIC_BASE_URL ||
@@ -11,8 +12,7 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { priceId } = await req.json();
-  if (!priceId) return NextResponse.json({ error: "priceId is required" }, { status: 400 });
+  const { priceId } = await parseBody(req, stripeCheckoutSchema);
 
   // Get or create user in our DB
   const user = await prisma.user.findUnique({ where: { id: userId } });

@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { todayString } from "@/lib/utils";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
+import { redeemRewardSchema } from "@/lib/schemas";
 
 export const POST = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { rewardId } = await req.json();
+  const { rewardId } = await parseBody(req, redeemRewardSchema);
 
   const reward = await prisma.reward.findFirst({ where: { id: rewardId, userId } });
   if (!reward)

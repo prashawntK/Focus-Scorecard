@@ -23,6 +23,7 @@ model User {
   updatedAt DateTime @updatedAt
 
   goals            Goal[]
+  islands          Island[]
   dailyLogs        DailyLog[]
   timerSessions    TimerSession[]
   streaks          Streak[]
@@ -60,6 +61,9 @@ model Goal {
   activeDays       Json  @default("[1,2,3,4,5,6,0]") // [0=Sun,1=Mon,...,6=Sat]
   pomodoroSettings Json? // { enabled, workMinutes, breakMinutes }
 
+  islandId    String?  // null = not part of any journey island
+  islandOrder Int      @default(0) // sort order within the island
+
   sortOrder  Int      @default(0)
   isArchived Boolean  @default(false)
   archivedAt DateTime?
@@ -68,6 +72,7 @@ model Goal {
   updatedAt DateTime @updatedAt
 
   user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  island        Island?        @relation(fields: [islandId], references: [id], onDelete: SetNull)
   dailyLogs     DailyLog[]
   timerSessions TimerSession[]
   streaks       Streak[]
@@ -77,6 +82,33 @@ model Goal {
   @@index([userId, isArchived])
   @@index([isArchived])
   @@index([category])
+  @@index([islandId])
+}
+
+// ─── Journey / Islands ──────────────────────────────────────────────────────
+
+model Island {
+  id          String    @id @default(cuid())
+  userId      String?
+  name        String
+  emoji       String    @default("🏝️")
+  description String?
+
+  sortOrder Int @default(0) // left-to-right order in the journey map
+
+  // "upcoming" → not yet reached | "current" → ship is here | "landed" → completed
+  status   String    @default("upcoming")
+  landedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goals Goal[]
+
+  @@index([userId])
+  @@index([userId, sortOrder])
+  @@index([status])
 }
 
 model DailyLog {
@@ -411,6 +443,8 @@ model AppSettings {
   pointsPerGoalComplete Int @default(10)
   pointsPerStreakDay     Int @default(5)
   pointsBonusPerfectDay Int @default(25)
+
+  journeyEnabled Boolean @default(false) // opt-in Journey / Islands feature
 
   updatedAt DateTime @updatedAt
 

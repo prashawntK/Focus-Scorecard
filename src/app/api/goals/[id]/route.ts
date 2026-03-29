@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
+import { updateGoalSchema } from "@/lib/schemas";
 
 export const GET = withApiHandler(async (_req, ctx) => {
   const userId = await getAuthUserId();
@@ -24,13 +25,18 @@ export const PATCH = withApiHandler(async (req: NextRequest, ctx) => {
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await ctx.params;
-  const body = await req.json();
+  const body = await parseBody(req, updateGoalSchema);
   const { steps: stepsInput, ...goalData } = body;
 
   const existing = await prisma.goal.findFirst({ where: { id, userId } });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const goal = await prisma.goal.update({ where: { id }, data: goalData });
+  const { pomodoroSettings, ...rest } = goalData;
+  const goal = await prisma.goal.update({
+    where: { id },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    data: { ...rest, ...(pomodoroSettings !== undefined && { pomodoroSettings: pomodoroSettings as any }) },
+  });
 
   if (stepsInput !== undefined) {
     await syncSteps(id, userId, stepsInput as { id?: string; name: string }[]);

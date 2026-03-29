@@ -9,22 +9,43 @@ const PUBLIC_ROUTES = [
   "/forgot-password",
   "/reset-password",
   "/api/auth/callback",
+  "/terms",
+  "/privacy",
 ];
+
+function applySecurityHeaders(response: NextResponse): NextResponse {
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("X-XSS-Protection", "1; mode=block");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  response.headers.set(
+    "Content-Security-Policy",
+    [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self'",
+      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com",
+      "frame-src https://js.stripe.com",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join("; ")
+  );
+  response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  return response;
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Skip auth entirely on localhost dev (set NEXT_PUBLIC_DEV_BYPASS_AUTH=true in .env.local)
   if (process.env.NEXT_PUBLIC_DEV_BYPASS_AUTH === "true") {
-    return NextResponse.next();
+    return applySecurityHeaders(NextResponse.next());
   }
 
-  // Allow public routes through immediately
-  if (PUBLIC_ROUTES.some((route) => pathname.startsWith(route))) {
-    return NextResponse.next();
-  }
-
-  // Allow static files and Next.js internals
+  // Allow static files and Next.js internals through without headers
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/icons") ||
@@ -34,6 +55,11 @@ export async function proxy(request: NextRequest) {
     pathname.match(/\.(png|jpg|jpeg|svg|ico|webp|woff|woff2)$/)
   ) {
     return NextResponse.next();
+  }
+
+  // Allow public routes through with security headers
+  if (PUBLIC_ROUTES.some((route) => pathname.startsWith(route))) {
+    return applySecurityHeaders(NextResponse.next());
   }
 
   // Create a response we can attach cookies to (required by @supabase/ssr)
@@ -73,7 +99,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  return response;
+  return applySecurityHeaders(response);
 }
 
 export const config = {

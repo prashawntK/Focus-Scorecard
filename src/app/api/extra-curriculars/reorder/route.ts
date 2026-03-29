@@ -1,16 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
+import { reorderSchema } from "@/lib/schemas";
 
 export const PATCH = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { orderedIds } = (await req.json()) as { orderedIds: string[] };
-
-  if (!Array.isArray(orderedIds)) {
-    return NextResponse.json({ error: "orderedIds must be an array" }, { status: 400 });
-  }
+  const { orderedIds } = await parseBody(req, reorderSchema);
 
   const owned = await prisma.extraCurricular.findMany({
     where: { id: { in: orderedIds }, userId },

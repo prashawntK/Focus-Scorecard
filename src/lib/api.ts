@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { ZodError, ZodSchema } from "zod";
 
 type RouteHandler = (
   req: NextRequest,
@@ -7,7 +8,7 @@ type RouteHandler = (
 ) => Promise<NextResponse> | NextResponse;
 
 /**
- * Wraps an API route with global error handling.
+ * Wraps an API route with global error handling, including Zod validation errors.
  * Use getAuthUserId() inside your handler to get the authenticated user's ID.
  */
 export function withApiHandler(handler: RouteHandler): RouteHandler {
@@ -15,6 +16,12 @@ export function withApiHandler(handler: RouteHandler): RouteHandler {
     try {
       return await handler(req, ctx);
     } catch (error: unknown) {
+      if (error instanceof ZodError) {
+        return NextResponse.json(
+          { error: "Validation error", details: error.flatten().fieldErrors },
+          { status: 400 }
+        );
+      }
       const message = error instanceof Error ? error.message : "Internal server error";
       const isParseError = error instanceof SyntaxError || (error instanceof Error && error.message.includes("JSON"));
       const status = isParseError ? 400 : 500;
@@ -22,6 +29,15 @@ export function withApiHandler(handler: RouteHandler): RouteHandler {
       return NextResponse.json({ error: message }, { status });
     }
   };
+}
+
+/**
+ * Parses and validates the request body against a Zod schema.
+ * Throws a ZodError (caught by withApiHandler) if validation fails.
+ */
+export async function parseBody<T>(req: NextRequest, schema: ZodSchema<T>): Promise<T> {
+  const raw = await req.json();
+  return schema.parse(raw);
 }
 
 /**

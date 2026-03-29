@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { todayString } from "@/lib/utils";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
 import { persistDailyScore } from "@/lib/scoring-server";
+import { stepActionSchema } from "@/lib/schemas";
 
 export const POST = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { stepId } = await req.json();
+  const { stepId } = await parseBody(req, stepActionSchema);
 
   const step = await prisma.step.findFirst({ where: { id: stepId, userId } });
   if (!step) return NextResponse.json({ error: "Step not found" }, { status: 404 });

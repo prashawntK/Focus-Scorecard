@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { todayString } from "@/lib/utils";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
 import { recomputeWeekScores } from "@/lib/scoring-server";
+import { logsToggleSchema } from "@/lib/schemas";
 
 export const POST = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { goalId, date } = await req.json();
+  const { goalId, date } = await parseBody(req, logsToggleSchema);
   const logDate = date ?? todayString();
 
   const goal = await prisma.goal.findUnique({

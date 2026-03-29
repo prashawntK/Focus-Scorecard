@@ -3,7 +3,8 @@ import { format } from "date-fns";
 import { prisma } from "@/lib/db";
 import { todayString } from "@/lib/utils";
 import { computeScoreForDate } from "@/lib/scoring-server";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
+import { scoresSchema } from "@/lib/schemas";
 
 export const GET = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
@@ -79,7 +80,8 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
-  const date = (body as { date?: string }).date ?? todayString();
+  const parsed = scoresSchema.safeParse(body);
+  const date = parsed.success ? (parsed.data.date ?? todayString()) : todayString();
 
   const result = await computeScoreForDate(date, userId);
 

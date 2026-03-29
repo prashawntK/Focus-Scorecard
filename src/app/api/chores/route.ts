@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
+import { createChoreSchema } from "@/lib/schemas";
 
 export const GET = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
@@ -30,30 +31,7 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const {
-    name,
-    emoji = "\u{1F9F9}",
-    deadline,
-    estimatedMinutes = 30,
-    description,
-  } = body as {
-    name?: string;
-    emoji?: string;
-    deadline?: string;
-    estimatedMinutes?: number;
-    description?: string;
-  };
-
-  if (!name?.trim()) {
-    return NextResponse.json({ error: "name is required" }, { status: 400 });
-  }
-  if (!deadline) {
-    return NextResponse.json(
-      { error: "deadline is required" },
-      { status: 400 }
-    );
-  }
+  const { name, emoji, deadline, estimatedMinutes, description } = await parseBody(req, createChoreSchema);
 
   const maxSort = await prisma.chore.aggregate({
     _max: { sortOrder: true },

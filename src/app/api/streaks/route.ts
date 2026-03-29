@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { todayString } from "@/lib/utils";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
+import { streakFreezeSchema } from "@/lib/schemas";
 
 export const GET = withApiHandler(async () => {
   const userId = await getAuthUserId();
@@ -19,7 +20,7 @@ export const POST = withApiHandler(async (req: NextRequest) => {
   const action = searchParams.get("action");
 
   if (action === "freeze") {
-    const { goalId } = await req.json();
+    const { goalId } = await parseBody(req, streakFreezeSchema);
     const streak = await prisma.streak.findFirst({
       where: goalId ? { goalId, userId } : { goalId: null, userId },
     });

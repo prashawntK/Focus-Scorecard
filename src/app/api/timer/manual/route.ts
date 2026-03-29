@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { todayString } from "@/lib/utils";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
 import { recomputeWeekScores } from "@/lib/scoring-server";
+import { timerManualSchema } from "@/lib/schemas";
 
 export const POST = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { goalId, minutes, date, focusRating } = await req.json();
+  const { goalId, minutes, date, focusRating } = await parseBody(req, timerManualSchema);
   const logDate = date ?? todayString();
   const durationHours = minutes / 60;
 

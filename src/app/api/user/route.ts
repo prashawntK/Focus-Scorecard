@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { withApiHandler, getAuthUserId } from "@/lib/api";
+import { withApiHandler, getAuthUserId, parseBody } from "@/lib/api";
 import { createClient } from "@/lib/supabase/server";
+import { updateUserSchema } from "@/lib/schemas";
 
 export const GET = withApiHandler(async () => {
   const userId = await getAuthUserId();
@@ -21,13 +22,7 @@ export const PATCH = withApiHandler(async (req: NextRequest) => {
   const userId = await getAuthUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const { name, age: _age, onboardingCompleted, theme } = body as {
-    name?: string;
-    age?: number;
-    onboardingCompleted?: boolean;
-    theme?: string;
-  };
+  const { name, age: _age, onboardingCompleted, theme } = await parseBody(req, updateUserSchema);
 
   // age is accepted for UX feel but not persisted (no DB field)
 
