@@ -1,6 +1,6 @@
-# keepsailing
+# Focus Scorecard
 
-A daily accountability app built for people who want to stay on course — without the overwhelm of calendars, notifications, and rigid systems. Track what matters, log your time, and keep sailing.
+A daily accountability app built for people with ADHD and busy minds — track what matters, log your time, build streaks, and stay on course without the overwhelm of rigid systems.
 
 ## Tech Stack
 
@@ -21,30 +21,33 @@ A daily accountability app built for people who want to stay on course — witho
 2. Click **New Project** and fill in the details
 3. Wait for the project to finish provisioning (~1 minute)
 
-### 2. Get Your Connection String
+### 2. Get Your Connection Strings
 
 In your Supabase dashboard:
 
 1. Go to **Project Settings → Database → Connection string**
-2. Select **URI** format and copy the direct connection (port 5432)
+2. Copy the **pooler** URL (port 6543) → `DATABASE_URL`
+3. Copy the **direct** URL (port 5432) → `DIRECT_URL`
 
 ### 3. Configure Environment Variables
 
 Create a `.env` file in the project root:
 
 ```env
-DATABASE_URL="postgresql://postgres.[ref]:[password]@aws-0-[region].pooler.supabase.com:5432/postgres"
+DATABASE_URL="postgresql://postgres.[ref]:[password]@aws-0-[region].pooler.supabase.com:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://postgres.[ref]:[password]@aws-0-[region].pooler.supabase.com:5432/postgres"
+
 NEXT_PUBLIC_BASE_URL="http://localhost:3000"
-NEXTAUTH_SECRET="your-secret"
-NEXTAUTH_URL="http://localhost:3000"
-GOOGLE_CLIENT_ID="your-google-client-id"
-GOOGLE_CLIENT_SECRET="your-google-client-secret"
+
+NEXT_PUBLIC_SUPABASE_URL="https://[ref].supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY="your-anon-key"
+SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
 ```
 
-### 4. Run Database Migrations
+### 4. Push the Database Schema
 
 ```bash
-npx prisma migrate dev --name init
+DATABASE_URL='your-direct-url' npx prisma db push
 ```
 
 ### 5. Start the App
@@ -63,7 +66,8 @@ Open [http://localhost:3000](http://localhost:3000)
 - **Goals** — with steps, categories, priority levels, and timers
 - **Extra-Curriculars** — habit tracking with 7-day rolling history
 - **Chores** — deadline-based tasks on a timeline
-- **Focus Timer** — floating timer with atom orbital animation
+- **Focus Timer** — floating timer with Lottie ship animation
+- **Stats** — weekly overview, charts, and progress history
 - **Onboarding** — guided first-run setup
 - **6 Themes** — dark, light, purple, orange, amber, charcoal
 
